@@ -5,3 +5,10 @@
   from = "/*"
   to = "/index.html"
   status = 200
+[[headers]]
+  for = "/"
+    [header.value]
+      X-Frame-Options = "DENY"
+      X-Content_type-Options = "nosniff"
+        Referrer-Policy = "strict-origin-when-cross-origin"
+        
