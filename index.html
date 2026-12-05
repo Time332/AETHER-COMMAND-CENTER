@@ -309,7 +309,7 @@
       <div style="font-size:0.74rem; color:var(--muted);" id="weatherSub">Brackenfell • Open-Meteo Live</div>
     </div>
     <div class="clock-card">
-      <div class="clock-time mono" id="liveTime">00:26:00</div>
+      <div class="clock-time mono" id="liveTime">00:37:00</div>
       <div class="clock-date" id="liveDate">Sunday, 6 December 2026</div>
     </div>
   </div>
@@ -801,7 +801,7 @@
   // Multi-Month Interactive Calendar
   const todayObj = new Date();
   let viewYear = todayObj.getFullYear();
-  let viewMonth = todayObj.getMonth(); // 0-indexed
+  let viewMonth = todayObj.getMonth();
   let selectedDateKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
   const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const shortMonths = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -839,7 +839,7 @@
     const grid = document.getElementById('calendarGrid');
     grid.innerHTML = ['M','T','W','T','F','S','S'].map(d => `<div class="cal-day-hdr">${d}</div>`).join('');
 
-    const firstDay = new Date(viewYear, viewMonth, 1).getDay(); // 0=Sun..6=Sat
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
     const mondayOffset = (firstDay + 6) % 7;
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
     const todayKey = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
@@ -993,7 +993,7 @@
     resetPomo();
   }
 
-  // Soft Rain / Brown Noise Generator (Zero external MP3 dependency)
+  // Soft Rain / Brown Noise Generator
   let audioCtx = null;
   let noiseNode = null;
   let ambientPlaying = false;
@@ -1125,9 +1125,9 @@
     renderMsgs();
   }
 
-  // Live News Feed (MyBroadband SA + Hacker News Tech & AI)
+  // Live News Feed (Daily Maverick SA + Hacker News Tech & AI)
   let liveNewsItems = [
-    { cat: 'South Africa', title: 'Loading South African tech & local headlines...', time: 'Live', url: '#' },
+    { cat: 'South Africa', title: 'Loading South African news headlines...', time: 'Live', url: '#' },
     { cat: 'Tech & AI', title: 'Loading global developer & AI stories...', time: 'Live', url: '#' }
   ];
   let activeNewsCat = 'All';
@@ -1135,14 +1135,14 @@
   async function fetchLiveNews() {
     const results = [];
     try {
-      const saRes = await fetch('https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fmybroadband.co.za%2Fnews%2Ffeed');
+      const saRes = await fetch('https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fwww.dailymaverick.co.za%2Fdmrss%2F');
       if (saRes.ok) {
         const saData = await saRes.json();
         (saData.items || []).slice(0, 3).forEach(item => {
           results.push({
             cat: 'South Africa',
             title: item.title,
-            time: 'MyBroadband',
+            time: 'Daily Maverick',
             url: item.link
           });
         });
