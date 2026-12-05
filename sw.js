@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aether-v1';
+const CACHE_NAME = 'aether-v2';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -16,7 +16,8 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.url.includes('open-meteo.com')) {
+  const url = event.request.url;
+  if (url.includes('open-meteo.com') || url.includes('rss2json.com') || url.includes('hn.algolia.com')) {
     event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
     return;
   }
