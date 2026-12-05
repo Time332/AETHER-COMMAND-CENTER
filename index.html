@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#0b0d12" />
-<meta name="mobile-web-app-capable" content="yes" />  
+<meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <link rel="manifest" href="/manifest.json" />
@@ -47,7 +47,7 @@
     border: 1px solid var(--border);
     border-radius: 20px;
     padding: 18px 24px;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
   .welcome-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .welcome-title { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
@@ -69,6 +69,10 @@
     font-size: 0.8rem;
     cursor: pointer;
     transition: 0.15s ease;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .btn:hover { border-color: var(--cyan); color: var(--cyan); }
   .btn-primary {
@@ -87,6 +91,46 @@
   }
   .clock-time { font-size: 1.15rem; font-weight: 700; color: var(--cyan); }
   .clock-date { font-size: 0.75rem; color: var(--muted); }
+
+  /* Quick-Launch Dock */
+  .dock-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 18px;
+    margin-bottom: 18px;
+  }
+  .dock-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .dock-chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    color: var(--text);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.15s ease;
+  }
+  .dock-chip:hover { border-color: var(--cyan); color: var(--cyan); transform: translateY(-1px); }
+  .dock-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); }
+  .dock-del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 0.72rem;
+    cursor: pointer;
+    padding-left: 2px;
+  }
+  .dock-del:hover { color: var(--rose); }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(12, 1fr);
@@ -125,7 +169,7 @@
   }
   .nodes-row {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 12px;
     position: relative;
     z-index: 2;
@@ -137,7 +181,11 @@
     padding: 12px;
     cursor: pointer;
     transition: 0.2s;
+    text-decoration: none;
+    color: inherit;
+    display: block;
   }
+  .node:hover { border-color: rgba(34, 211, 238, 0.45); }
   .node.selected { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(245,158,11,0.2); }
   .node.done { border-color: rgba(16,185,129,0.5); }
   .node.active { border-color: rgba(34,211,238,0.6); }
@@ -185,11 +233,21 @@
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 8px 4px;
+    padding: 7px 4px;
     cursor: pointer;
+    position: relative;
   }
   .cal-cell.today { border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
   .cal-cell.selected { background: rgba(34,211,238,0.16); }
+  .cal-cell.has-event::after {
+    content: '';
+    display: block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--emerald);
+    margin: 3px auto 0;
+  }
   .player-box {
     background: linear-gradient(135deg, #16221c, #141821);
     border: 1px solid var(--border);
@@ -249,11 +307,17 @@
       <div style="font-size:0.74rem; color:var(--muted);" id="weatherSub">Brackenfell • Open-Meteo Live</div>
     </div>
     <div class="clock-card">
-      <div class="clock-time mono" id="liveTime">20:19:00</div>
-      <div class="clock-date" id="liveDate">Saturday, 5 December 2026</div>
+      <div class="clock-time mono" id="liveTime">00:18:00</div>
+      <div class="clock-date" id="liveDate">Sunday, 6 December 2026</div>
     </div>
   </div>
 </header>
+
+<!-- Quick-Launch Workspace Dock -->
+<nav class="dock-bar" aria-label="Workspace Quick Launch">
+  <div class="dock-links" id="dockLinks"></div>
+  <button class="btn" onclick="addDockLink()">+ Add Shortcut</button>
+</nav>
 
 <main class="grid">
   <!-- Created Activities & Connected Flow -->
@@ -275,14 +339,21 @@
     </div>
   </section>
 
-  <!-- Calendar -->
+  <!-- Interactive Calendar -->
   <section class="card span-4">
     <div class="card-header">
       <div class="card-title">December 2026</div>
       <span class="badge">SAST</span>
     </div>
     <div class="cal-grid" id="calendarGrid"></div>
-    <div style="font-size:0.8rem; color:var(--muted);" id="calEventDetail">Dec 5: Dashboard Architecture &amp; Personal Hub Review</div>
+    <div class="row" style="justify-content:space-between; background:var(--surface-2); padding:8px 10px; border-radius:10px; border:1px solid var(--border);">
+      <span style="font-size:0.8rem; color:var(--text);" id="calEventDetail">Dec 6: No scheduled events</span>
+      <button class="btn" id="calClearBtn" style="padding:3px 8px; font-size:0.72rem; display:none;" onclick="deleteCalEvent()">Clear</button>
+    </div>
+    <div class="row">
+      <input type="text" id="calEventInput" placeholder="Add event for selected day..." style="flex:1;" />
+      <button class="btn btn-primary" onclick="saveCalEvent()">Save</button>
+    </div>
   </section>
 
   <!-- Daily Tasks -->
@@ -406,14 +477,15 @@
     </div>
   </section>
 
-  <!-- News Feed -->
+  <!-- Live News Feed -->
   <section class="card span-12">
     <div class="card-header">
       <div class="card-title">Live News Brief — South Africa &amp; Tech</div>
       <div class="tabs">
         <button class="tab active" onclick="filterNews('All', this)">All</button>
-        <button class="tab" onclick="filterNews('Cape Town', this)">Cape Town</button>
+        <button class="tab" onclick="filterNews('South Africa', this)">South Africa</button>
         <button class="tab" onclick="filterNews('Tech & AI', this)">Tech &amp; AI</button>
+        <button class="btn" style="padding:4px 10px; font-size:0.74rem;" onclick="fetchLiveNews()">Refresh</button>
       </div>
     </div>
     <div class="nodes-row" id="newsGrid"></div>
@@ -422,9 +494,23 @@
 
 <script>
   // Storage & State Hydration
-  const STORAGE_KEY = 'aether_command_center_v1';
+  const STORAGE_KEY = 'aether_command_center_v2';
   const defaultState = {
     userName: 'Mzamo',
+    shortcuts: [
+      { label: 'BuildShift ZA', url: 'https://mzamo-buildshiftza.netlify.app', color: '#22d3ee' },
+      { label: 'GitHub Repo', url: 'https://github.com/Time332/AETHER-COMMAND-CENTER', color: '#eef2f9' },
+      { label: 'Netlify', url: 'https://app.netlify.com', color: '#10b981' },
+      { label: 'Spotify Web', url: 'https://open.spotify.com', color: '#1db954' },
+      { label: 'WhatsApp Web', url: 'https://web.whatsapp.com', color: '#25d366' },
+      { label: 'Cape Town e-Services', url: 'https://eservices.capetown.gov.za', color: '#a78bfa' }
+    ],
+    calEvents: {
+      5: 'Personal Command Center Build & Drive Sync',
+      8: 'ArtVault Studios Prototype Review',
+      15: 'Cape Town Coastal Trail Run',
+      25: 'Family Lunch with Mum & Olu'
+    },
     activities: [
       { id: 1, title: 'Morning Routine & Walk', tag: 'Health', status: 'done' },
       { id: 2, title: 'ArtVault UI Sprint', tag: 'Workspace', status: 'active' },
@@ -443,7 +529,7 @@
     steps: 7420,
     water: 1750,
     msgs: [
-      { platform: 'WhatsApp', sender: 'Mum', text: 'Are you coming over for Sunday lunch tomorrow?' },
+      { platform: 'WhatsApp', sender: 'Mum', text: 'Are you coming over for Sunday lunch today?' },
       { platform: 'Discord', sender: 'Hermes Bot', text: 'Build check passed for ArtVault Studios UI.' },
       { platform: 'Gmail', sender: 'Netlify', text: 'mzamo-buildshiftza.netlify.app deployment active.' }
     ]
@@ -451,9 +537,14 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aether_command_center_v1');
       if (!raw) return structuredClone(defaultState);
-      return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+      const parsed = JSON.parse(raw);
+      return {
+        ...structuredClone(defaultState),
+        ...parsed,
+        calEvents: { ...defaultState.calEvents, ...(parsed.calEvents || {}) }
+      };
     } catch {
       return structuredClone(defaultState);
     }
@@ -501,6 +592,37 @@
       event.target.value = '';
     };
     reader.readAsText(file);
+  }
+
+  // Quick-Launch Workspace Dock
+  function renderDock() {
+    const wrap = document.getElementById('dockLinks');
+    wrap.innerHTML = '';
+    state.shortcuts.forEach((s, idx) => {
+      const chip = document.createElement('div');
+      chip.className = 'dock-chip';
+      chip.innerHTML = `<span class="dock-dot" style="background:${s.color || 'var(--cyan)'};"></span>
+        <a href="${s.url}" target="_blank" rel="noopener noreferrer" style="color:inherit; text-decoration:none; font-weight:500;">${s.label}</a>
+        <button class="dock-del" title="Remove shortcut" onclick="removeDockLink(${idx})">✕</button>`;
+      wrap.appendChild(chip);
+    });
+  }
+
+  function addDockLink() {
+    const label = prompt('Shortcut label (e.g., ArtVault Local):');
+    if (!label || !label.trim()) return;
+    let url = prompt('URL (e.g., https://...):', 'https://');
+    if (!url || !url.trim()) return;
+    if (!/^https?:\/\//i.test(url.trim())) url = 'https://' + url.trim();
+    state.shortcuts.push({ label: label.trim(), url: url.trim(), color: '#22d3ee' });
+    saveState();
+    renderDock();
+  }
+
+  function removeDockLink(idx) {
+    state.shortcuts.splice(idx, 1);
+    saveState();
+    renderDock();
   }
 
   // Live Cape Town / Brackenfell Weather (Open-Meteo)
@@ -637,14 +759,14 @@
     document.getElementById('connectionsSummary').textContent = linkNames.length ? 'Links: ' + linkNames.join(' | ') : 'No active links';
   }
 
-  // Calendar
-  const calEvents = {
-    5: 'Dec 5: Personal Command Center Build & Drive Sync',
-    8: 'Dec 8: ArtVault Studios Prototype Review',
-    15: 'Dec 15: Cape Town Coastal Trail Run',
-    25: 'Dec 25: Family Lunch with Mum & Olu'
-  };
+  // Interactive Calendar
   let selectedDay = new Date().getDate();
+  function updateCalDetail() {
+    const ev = state.calEvents[selectedDay];
+    document.getElementById('calEventDetail').textContent = ev ? `Dec ${selectedDay}: ${ev}` : `Dec ${selectedDay}: No scheduled events`;
+    document.getElementById('calClearBtn').style.display = ev ? 'inline-flex' : 'none';
+  }
+
   function renderCalendar() {
     const grid = document.getElementById('calendarGrid');
     grid.innerHTML = ['M','T','W','T','F','S','S'].map(d => `<div class="cal-day-hdr">${d}</div>`).join('');
@@ -652,15 +774,32 @@
     const todayNum = new Date().getDate();
     for (let d = 1; d <= 31; d++) {
       const cell = document.createElement('div');
-      cell.className = `cal-cell ${d === todayNum ? 'today' : ''} ${d === selectedDay ? 'selected' : ''}`;
+      const hasEv = Boolean(state.calEvents[d]);
+      cell.className = `cal-cell ${d === todayNum ? 'today' : ''} ${d === selectedDay ? 'selected' : ''} ${hasEv ? 'has-event' : ''}`;
       cell.textContent = d;
       cell.onclick = () => {
         selectedDay = d;
-        document.getElementById('calEventDetail').textContent = calEvents[d] || `Dec ${d}: No scheduled events`;
+        updateCalDetail();
         renderCalendar();
       };
       grid.appendChild(cell);
     }
+    updateCalDetail();
+  }
+
+  function saveCalEvent() {
+    const inp = document.getElementById('calEventInput');
+    if (!inp.value.trim()) return;
+    state.calEvents[selectedDay] = inp.value.trim();
+    inp.value = '';
+    saveState();
+    renderCalendar();
+  }
+
+  function deleteCalEvent() {
+    delete state.calEvents[selectedDay];
+    saveState();
+    renderCalendar();
   }
 
   // Daily Tasks
@@ -792,25 +931,74 @@
     renderMsgs();
   }
 
-  // News
-  const newsItems = [
-    { cat: 'Cape Town', title: 'City of Cape Town expands digital e-Services portal reliability', time: '25m ago' },
-    { cat: 'Tech & AI', title: 'Local web developers adopt modular bento dashboards for personal workflows', time: '1h ago' },
-    { cat: 'Cape Town', title: 'Clear weekend weather forecast across Northern Suburbs & Brackenfell', time: '2h ago' }
+  // Live News Feed (MyBroadband SA + Hacker News Tech & AI)
+  let liveNewsItems = [
+    { cat: 'South Africa', title: 'Loading South African tech & local headlines...', time: 'Live', url: '#' },
+    { cat: 'Tech & AI', title: 'Loading global developer & AI stories...', time: 'Live', url: '#' }
   ];
+  let activeNewsCat = 'All';
+
+  async function fetchLiveNews() {
+    const results = [];
+    try {
+      const saRes = await fetch('https://api.rss2json.com/v1/api.json?rss_url=https%3A%2F%2Fmybroadband.co.za%2Fnews%2Ffeed');
+      if (saRes.ok) {
+        const saData = await saRes.json();
+        (saData.items || []).slice(0, 3).forEach(item => {
+          results.push({
+            cat: 'South Africa',
+            title: item.title,
+            time: 'MyBroadband',
+            url: item.link
+          });
+        });
+      }
+    } catch {}
+
+    try {
+      const hnRes = await fetch('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=3');
+      if (hnRes.ok) {
+        const hnData = await hnRes.json();
+        (hnData.hits || []).forEach(hit => {
+          results.push({
+            cat: 'Tech & AI',
+            title: hit.title,
+            time: `${hit.points || 0} pts • HN`,
+            url: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`
+          });
+        });
+      }
+    } catch {}
+
+    if (results.length) {
+      liveNewsItems = results;
+    } else {
+      liveNewsItems = [
+        { cat: 'South Africa', title: 'City of Cape Town expands digital e-Services portal reliability', time: 'Cached', url: 'https://eservices.capetown.gov.za' },
+        { cat: 'Tech & AI', title: 'Modular bento dashboards & local-first PWAs trend in web UI design', time: 'Cached', url: 'https://news.ycombinator.com' }
+      ];
+    }
+    renderNews(activeNewsCat);
+  }
+
   function filterNews(cat, btn) {
+    activeNewsCat = cat;
     btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     btn.classList.add('active');
     renderNews(cat);
   }
+
   function renderNews(cat = 'All') {
     const grid = document.getElementById('newsGrid');
     grid.innerHTML = '';
-    newsItems.filter(n => cat === 'All' || n.cat === cat).forEach(n => {
-      const div = document.createElement('div');
-      div.className = 'node';
-      div.innerHTML = `<div class="node-tag">${n.cat} • ${n.time}</div><div class="node-name">${n.title}</div>`;
-      grid.appendChild(div);
+    liveNewsItems.filter(n => cat === 'All' || n.cat === cat).forEach(n => {
+      const a = document.createElement('a');
+      a.className = 'node';
+      a.href = n.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.innerHTML = `<div class="node-tag">${n.cat} • ${n.time}</div><div class="node-name">${n.title}</div>`;
+      grid.appendChild(a);
     });
   }
 
@@ -818,14 +1006,16 @@
     document.getElementById('userName').textContent = state.userName;
     document.getElementById('stepsVal').textContent = state.steps.toLocaleString();
     document.getElementById('waterVal').textContent = state.water.toLocaleString() + ' ml';
+    renderDock();
     renderActivities();
     renderCalendar();
     renderTasks();
     renderReminders();
     renderMsgs();
-    renderNews();
+    renderNews(activeNewsCat);
   }
   applyAllState();
+  fetchLiveNews();
 
   // Register PWA Service Worker
   if ('serviceWorker' in navigator) {
