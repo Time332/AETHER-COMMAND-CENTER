@@ -131,6 +131,21 @@
   }
   .dock-del:hover { color: var(--rose); }
 
+  /* Triggered Reminder Banner */
+  .alert-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: 16px;
+    padding: 12px 18px;
+    margin-bottom: 18px;
+    color: var(--text);
+  }
+  .alert-banner.show { display: flex; }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(12, 1fr);
@@ -213,13 +228,20 @@
   }
   .list-item.checked span { text-decoration: line-through; color: var(--muted); }
   .row { display: flex; align-items: center; gap: 8px; }
-  input[type="text"], input[type="time"], select {
+  input[type="text"], input[type="time"], select, textarea {
     background: #0e1118;
     border: 1px solid var(--border);
     color: var(--text);
     border-radius: 10px;
     padding: 7px 10px;
     font-size: 0.82rem;
+    font-family: inherit;
+  }
+  textarea {
+    width: 100%;
+    min-height: 155px;
+    resize: vertical;
+    line-height: 1.5;
   }
   .cal-grid {
     display: grid;
@@ -315,6 +337,15 @@
   </div>
 </header>
 
+<!-- Live Reminder Alert Banner -->
+<div class="alert-banner" id="reminderAlertBanner" role="status" aria-live="polite">
+  <div class="row">
+    <span class="badge" style="background:rgba(245,158,11,0.2); color:var(--amber); border-color:rgba(245,158,11,0.4);">REMINDER DUE</span>
+    <span id="reminderAlertText" style="font-size:0.86rem; font-weight:600;"></span>
+  </div>
+  <button class="btn" onclick="dismissReminderAlert()">Dismiss</button>
+</div>
+
 <!-- Quick-Launch Workspace Dock -->
 <nav class="dock-bar" aria-label="Workspace Quick Launch">
   <div class="dock-links" id="dockLinks"></div>
@@ -375,11 +406,11 @@
     <div class="list" id="taskList"></div>
   </section>
 
-  <!-- Reminders -->
+  <!-- Reminders with Live Browser + Chime + Banner Alerts -->
   <section class="card span-4">
     <div class="card-header">
       <div class="card-title">Reminders</div>
-      <span class="badge">Alerts</span>
+      <button class="btn" style="padding:4px 8px; font-size:0.72rem;" id="notifPermBtn" onclick="requestNotifPermission()">Alerts: Auto</button>
     </div>
     <div class="row">
       <input type="text" id="newRemText" placeholder="Reminder note..." style="flex:1;" />
@@ -387,6 +418,19 @@
       <button class="btn btn-primary" onclick="addReminder()">Set</button>
     </div>
     <div class="list" id="reminderList"></div>
+  </section>
+
+  <!-- Quick Scratchpad / Sprint Notes -->
+  <section class="card span-4">
+    <div class="card-header">
+      <div class="card-title">Sprint Scratchpad</div>
+      <button class="btn" style="padding:4px 8px; font-size:0.72rem;" onclick="clearNotes()">Clear</button>
+    </div>
+    <textarea id="scratchpadInput" placeholder="Jot down quick notes, links, or ideas during sprints..." oninput="saveNotes()"></textarea>
+    <div style="font-size:0.72rem; color:var(--muted); display:flex; justify-content:space-between;">
+      <span>Auto-saved locally</span>
+      <span class="mono" id="notesMeta">0 chars</span>
+    </div>
   </section>
 
   <!-- Samsung Health -->
@@ -430,7 +474,7 @@
       </div>
     </div>
 
-    <!-- Focus Timer + WebAudio Ambient Rain/Brown Noise -->
+    <!-- Focus Timer + WebAudio Rain/Brown Noise -->
     <div class="player-box focus" id="focusBox">
       <div class="row" style="justify-content:space-between;">
         <span style="font-size:0.72rem; color:var(--violet); font-weight:600;" id="pomoPhase">DEEP WORK • 25 MIN</span>
@@ -486,7 +530,7 @@
   </section>
 
   <!-- Unified Messages Platform -->
-  <section class="card span-4">
+  <section class="card span-6">
     <div class="card-header">
       <div class="card-title">Messages Hub</div>
       <div class="tabs">
@@ -504,7 +548,7 @@
   </section>
 
   <!-- Live News Feed -->
-  <section class="card span-12">
+  <section class="card span-6">
     <div class="card-header">
       <div class="card-title">Live News Brief — South Africa &amp; Tech</div>
       <div class="tabs">
@@ -524,6 +568,7 @@
   const defaultState = {
     userName: 'Mzamo',
     pomoCompleted: 0,
+    notes: '',
     shortcuts: [
       { label: 'BuildShift ZA', url: 'https://mzamo-buildshiftza.netlify.app', color: '#22d3ee' },
       { label: 'GitHub Repo', url: 'https://github.com/Time332/AETHER-COMMAND-CENTER', color: '#eef2f9' },
@@ -581,6 +626,7 @@
       return {
         ...structuredClone(defaultState),
         ...parsed,
+        notes: typeof parsed.notes === 'string' ? parsed.notes : '',
         calEvents: migratedCal
       };
     } catch {
@@ -622,7 +668,11 @@
           alert('Invalid AETHER backup file.');
           return;
         }
-        state = { ...structuredClone(defaultState), ...importedData };
+        state = {
+          ...structuredClone(defaultState),
+          ...importedData,
+          notes: typeof importedData.notes === 'string' ? importedData.notes : ''
+        };
         saveState();
         applyAllState();
       } catch {
@@ -631,6 +681,31 @@
       event.target.value = '';
     };
     reader.readAsText(file);
+  }
+
+  // Scratchpad Notes
+  function updateNotesMeta() {
+    const len = (state.notes || '').length;
+    document.getElementById('notesMeta').textContent = `${len} char${len === 1 ? '' : 's'}`;
+  }
+
+  function renderNotes() {
+    const ta = document.getElementById('scratchpadInput');
+    ta.value = state.notes || '';
+    updateNotesMeta();
+  }
+
+  function saveNotes() {
+    state.notes = document.getElementById('scratchpadInput').value;
+    updateNotesMeta();
+    saveState();
+  }
+
+  function clearNotes() {
+    if (!state.notes) return;
+    state.notes = '';
+    renderNotes();
+    saveState();
   }
 
   // Quick-Launch Workspace Dock
@@ -713,11 +788,80 @@
   window.addEventListener('offline', updateNetStatus);
   updateNetStatus();
 
-  // Clock
+  // Clock + Real Reminder Alert Checker
+  const firedReminderKeys = new Set();
+
+  function playReminderChime() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioContext();
+      if (ctx.state === 'suspended') ctx.resume();
+      const notes = [587.33, 880]; // D5 -> A5 gentle chime
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + idx * 0.16;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.46);
+      });
+    } catch {}
+  }
+
+  function triggerReminderAlert(rem, hhmm) {
+    document.getElementById('reminderAlertText').textContent = `${hhmm} — ${rem.text}`;
+    document.getElementById('reminderAlertBanner').classList.add('show');
+    playReminderChime();
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification('AETHER Reminder', { body: `${hhmm} — ${rem.text}` });
+      } catch {}
+    }
+  }
+
+  function dismissReminderAlert() {
+    document.getElementById('reminderAlertBanner').classList.remove('show');
+  }
+
+  function requestNotifPermission() {
+    const btn = document.getElementById('notifPermBtn');
+    if (!('Notification' in window)) {
+      btn.textContent = 'Alerts: Banner+Sound';
+      return;
+    }
+    Notification.requestPermission().then(perm => {
+      btn.textContent = perm === 'granted' ? 'Alerts: ON' : 'Alerts: Banner';
+    });
+  }
+
+  function checkReminders(now) {
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const hhmm = `${hh}:${mm}`;
+    const dayStamp = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+
+    state.reminders.forEach(r => {
+      if (r.time === hhmm) {
+        const key = `${dayStamp}|${hhmm}|${r.text}`;
+        if (!firedReminderKeys.has(key)) {
+          firedReminderKeys.add(key);
+          triggerReminderAlert(r, hhmm);
+        }
+      }
+    });
+  }
+
   function updateClock() {
     const now = new Date();
     document.getElementById('liveTime').textContent = now.toLocaleTimeString('en-ZA', { hour12: false });
     document.getElementById('liveDate').textContent = now.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    checkReminders(now);
   }
   setInterval(updateClock, 1000);
   updateClock();
@@ -1200,6 +1344,7 @@
     document.getElementById('userName').textContent = state.userName;
     document.getElementById('stepsVal').textContent = state.steps.toLocaleString();
     document.getElementById('waterVal').textContent = state.water.toLocaleString() + ' ml';
+    renderNotes();
     renderDock();
     renderPomo();
     renderActivities();
