@@ -83,7 +83,7 @@
   }
   .btn-primary:hover { opacity: 0.9; color: #061018; }
   .header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-  .clock-card, .weather-pill {
+  .clock-card, .weather-pill, .fx-pill {
     background: var(--surface-2);
     border: 1px solid var(--border);
     border-radius: 14px;
@@ -317,7 +317,7 @@
   <div class="welcome-box">
     <div>
       <div class="welcome-title">Welcome back, <span id="userName">Mzamo</span></div>
-      <div style="font-size:0.8rem; color:var(--muted);">Brackenfell, Cape Town • All-in-One Personal Command Center</div>
+      <div style="font-size:0.8rem; color:var(--muted);">Cape Town, South Africa • All-in-One Personal Command Center</div>
     </div>
     <button class="btn" onclick="editName()">Edit Name</button>
     <button class="btn" onclick="exportBackup()">Export JSON</button>
@@ -326,9 +326,13 @@
     <span class="badge" id="netBadge">ONLINE</span>
   </div>
   <div class="header-meta">
-    <div class="weather-pill" onclick="fetchWeather()" title="Click to refresh live weather" style="cursor:pointer;">
+    <div class="fx-pill" onclick="fetchZarRates()" title="Click to refresh ZAR exchange rates" style="cursor:pointer;">
+      <div style="font-weight:600; font-size:0.86rem; color:var(--emerald);" id="fxMain">ZAR FX: Loading...</div>
+      <div style="font-size:0.72rem; color:var(--muted);" id="fxSub">USD &amp; EUR to ZAR</div>
+    </div>
+    <div class="weather-pill" onclick="fetchWeatherAndAir()" title="Click to refresh Cape Town weather, UV & air quality" style="cursor:pointer;">
       <div style="font-weight:600; font-size:0.9rem;" id="weatherMain">Loading Cape Town weather...</div>
-      <div style="font-size:0.74rem; color:var(--muted);" id="weatherSub">Brackenfell • Open-Meteo Live</div>
+      <div style="font-size:0.74rem; color:var(--muted);" id="weatherSub">Cape Town • UV &amp; AQI Loading</div>
     </div>
     <div class="clock-card">
       <div class="clock-time mono" id="liveTime">00:37:00</div>
@@ -433,10 +437,10 @@
     </div>
   </section>
 
-  <!-- Samsung Health -->
+  <!-- Manual Wellness Logger (Samsung Health API not directly exposed to static web) -->
   <section class="card span-4">
     <div class="card-header">
-      <div class="card-title">Samsung Health</div>
+      <div class="card-title">Wellness Log (Manual)</div>
       <button class="btn" onclick="logSteps()">+500 Steps</button>
     </div>
     <div class="metrics-grid">
@@ -448,7 +452,7 @@
       <div class="metric-tile">
         <div style="font-size:0.75rem; color:var(--muted);">Heart Rate</div>
         <div class="metric-val mono" style="color:var(--rose);">74 BPM</div>
-        <div style="font-size:0.72rem; color:var(--muted);">Resting Normal</div>
+        <div style="font-size:0.72rem; color:var(--muted);">Manual Entry</div>
       </div>
       <div class="metric-tile">
         <div style="font-size:0.75rem; color:var(--muted);">Sleep Score</div>
@@ -470,7 +474,7 @@
       <div class="tabs">
         <button class="tab active" id="tabFocus" onclick="switchPlayer('focus')">Focus Sprint</button>
         <button class="tab" id="tabSpotify" onclick="switchPlayer('spotify')">Spotify</button>
-        <button class="tab" id="tabSamsung" onclick="switchPlayer('samsung')">Samsung</button>
+        <button class="tab" id="tabSamsung" onclick="switchPlayer('samsung')">Local Mix</button>
       </div>
     </div>
 
@@ -493,7 +497,10 @@
 
     <!-- Music Deck -->
     <div class="player-box" id="playerBox" style="display:none;">
-      <div style="font-size:0.72rem; color:var(--emerald); font-weight:600;" id="playerSource">SPOTIFY CONNECT • R&amp;B CHILL</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span style="font-size:0.72rem; color:var(--emerald); font-weight:600;" id="playerSource">SPOTIFY PROXY • R&amp;B CHILL</span>
+        <button class="btn" id="spotifySyncBtn" style="padding:3px 8px; font-size:0.72rem;" onclick="fetchSpotifyNowPlaying()">Sync Now</button>
+      </div>
       <div style="font-size:1rem; font-weight:700; margin:4px 0;" id="trackTitle">Mayday (Late Night Mix)</div>
       <div style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;" id="trackArtist">Studio Sessions • Cape Town</div>
       <div class="row" style="justify-content:space-between;">
@@ -538,6 +545,7 @@
         <button class="tab" onclick="filterMsgs('WhatsApp', this)">WhatsApp</button>
         <button class="tab" onclick="filterMsgs('Discord', this)">Discord</button>
         <button class="tab" onclick="filterMsgs('Gmail', this)">Gmail</button>
+        <button class="btn" style="padding:4px 8px; font-size:0.72rem;" onclick="fetchLiveGmail()">Sync Gmail</button>
       </div>
     </div>
     <div class="list" id="msgList"></div>
@@ -593,7 +601,7 @@
     tasks: [
       { text: 'Review ArtVault Studios image upload flow', done: false },
       { text: 'Sync dashboard assets to Google Drive', done: true },
-      { text: 'Check Brackenfell evening weather & run route', done: false }
+      { text: 'Check Cape Town evening weather & run route', done: false }
     ],
     reminders: [
       { text: 'Call Mum on WhatsApp', time: '20:45' },
@@ -739,7 +747,29 @@
     renderDock();
   }
 
-  // Live Cape Town / Brackenfell Weather (Open-Meteo)
+  // Live ZAR Exchange Rates (Frankfurter API)
+  async function fetchZarRates() {
+    const mainEl = document.getElementById('fxMain');
+    const subEl = document.getElementById('fxSub');
+    try {
+      const res = await fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=ZAR');
+      const eurRes = await fetch('https://api.frankfurter.dev/v1/latest?base=EUR&symbols=ZAR');
+      if (!res.ok || !eurRes.ok) throw new Error('FX fetch failed');
+      const usdData = await res.json();
+      const eurData = await eurRes.json();
+      const usdZar = Number(usdData.rates?.ZAR).toFixed(2);
+      const eurZar = Number(eurData.rates?.ZAR).toFixed(2);
+      mainEl.textContent = `1 USD = R${usdZar}`;
+      subEl.textContent = `1 EUR = R${eurZar} • ${usdData.date || 'Live'}`;
+    } catch {
+      mainEl.textContent = 'ZAR FX: Cached';
+      subEl.textContent = 'Click to retry Frankfurter API';
+    }
+  }
+  fetchZarRates();
+  setInterval(fetchZarRates, 30 * 60 * 1000);
+
+  // Live Cape Town Weather + UV & Air Quality (Open-Meteo)
   function weatherLabel(code, isDay) {
     if (code === 0) return isDay ? 'Clear Sky' : 'Clear Night';
     if ([1, 2].includes(code)) return 'Partly Cloudy';
@@ -755,11 +785,20 @@
     return dirs[Math.round(deg / 45) % 8];
   }
 
-  async function fetchWeather() {
+  let latestWeatherSummary = '';
+  let latestAirSummary = 'UV & AQI Loading';
+
+  function renderWeatherAndAir() {
     const mainEl = document.getElementById('weatherMain');
     const subEl = document.getElementById('weatherSub');
+    if (latestWeatherSummary) mainEl.textContent = latestWeatherSummary;
+    subEl.textContent = `Cape Town • ${latestAirSummary}`;
+  }
+
+  async function fetchWeather() {
+    const mainEl = document.getElementById('weatherMain');
     try {
-      const url = 'https://api.open-meteo.com/v1/forecast?latitude=-33.8808&longitude=18.6939&current=temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m&timezone=Africa%2FJohannesburg';
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=-33.9249&longitude=18.4241&current=temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m&timezone=Africa%2FJohannesburg';
       const res = await fetch(url);
       if (!res.ok) throw new Error('Weather HTTP error');
       const data = await res.json();
@@ -768,15 +807,38 @@
       const desc = weatherLabel(c.weather_code, c.is_day === 1);
       const wind = Math.round(c.wind_speed_10m);
       const dir = windCompass(c.wind_direction_10m);
-      mainEl.textContent = `${temp}°C • ${desc}`;
-      subEl.textContent = `Humidity ${c.relative_humidity_2m}% • Wind ${wind} km/h ${dir}`;
+      latestWeatherSummary = `${temp}°C • ${desc} (${wind} km/h ${dir})`;
+      renderWeatherAndAir();
     } catch {
       mainEl.textContent = '24°C • Offline Cache';
-      subEl.textContent = 'Brackenfell, Cape Town';
+      renderWeatherAndAir();
     }
   }
-  fetchWeather();
-  setInterval(fetchWeather, 15 * 60 * 1000);
+
+  async function fetchAirQuality() {
+    try {
+      const url = 'https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-33.9249&longitude=18.4241&current=uv_index,pm2_5,pm10&timezone=Africa%2FJohannesburg';
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('AQ HTTP error');
+      const data = await res.json();
+      const cur = data.current || {};
+      const uv = cur.uv_index != null ? Number(cur.uv_index).toFixed(1) : '0.0';
+      const pm25 = cur.pm2_5 != null ? Number(cur.pm2_5).toFixed(1) : '—';
+      latestAirSummary = `UV ${uv} • PM2.5 ${pm25} µg/m³`;
+      renderWeatherAndAir();
+    } catch {
+      latestAirSummary = 'UV & AQI Unavailable';
+      renderWeatherAndAir();
+    }
+  }
+
+  function fetchWeatherAndAir() {
+    fetchWeather();
+    fetchAirQuality();
+  }
+
+  fetchWeatherAndAir();
+  setInterval(fetchWeatherAndAir, 15 * 60 * 1000);
 
   // Online / Offline Status Badge
   function updateNetStatus() {
@@ -796,7 +858,7 @@
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       const ctx = new AudioContext();
       if (ctx.state === 'suspended') ctx.resume();
-      const notes = [587.33, 880]; // D5 -> A5 gentle chime
+      const notes = [587.33, 880];
       notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -1071,7 +1133,7 @@
   }
   function removeReminder(i) { state.reminders.splice(i, 1); saveState(); renderReminders(); }
 
-  // Samsung Health
+  // Manual Wellness Counters
   function logSteps() {
     state.steps += 500;
     document.getElementById('stepsVal').textContent = state.steps.toLocaleString();
@@ -1189,7 +1251,7 @@
     }
   }
 
-  // Music Player Mode Switcher
+  // Music Player Mode Switcher + Spotify Proxy Sync
   const tracks = [
     { title: 'Mayday (Late Night Mix)', artist: 'R&B Essentials' },
     { title: 'Cape Town Rain & Synth', artist: 'Ambient Focus' },
@@ -1197,6 +1259,26 @@
   ];
   let trackIdx = 0;
   let playing = false;
+  let activeMusicMode = 'spotify';
+
+  async function fetchSpotifyNowPlaying() {
+    const syncBtn = document.getElementById('spotifySyncBtn');
+    try {
+      const res = await fetch('/.netlify/functions/spotify-now-playing');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.track) {
+        playing = Boolean(data.isPlaying);
+        document.getElementById('trackTitle').textContent = data.track.title;
+        document.getElementById('trackArtist').textContent = `${data.track.artist}${data.track.album ? ' • ' + data.track.album : ''}`;
+        document.getElementById('playBtn').textContent = playing ? 'Playing' : 'Paused';
+        if (syncBtn) syncBtn.textContent = 'Live';
+      } else if (syncBtn) {
+        syncBtn.textContent = 'Idle';
+      }
+    } catch {}
+  }
+
   function switchPlayer(mode) {
     document.getElementById('tabFocus').classList.toggle('active', mode === 'focus');
     document.getElementById('tabSpotify').classList.toggle('active', mode === 'spotify');
@@ -1208,11 +1290,19 @@
       box.style.display = 'none';
       return;
     }
+    activeMusicMode = mode;
     focusBox.style.display = 'none';
     box.style.display = 'block';
     box.classList.toggle('samsung', mode === 'samsung');
-    document.getElementById('playerSource').textContent = mode === 'spotify' ? 'SPOTIFY CONNECT • R&B CHILL' : 'SAMSUNG MUSIC • LOCAL FLAC';
-    document.getElementById('playerSource').style.color = mode === 'spotify' ? 'var(--emerald)' : 'var(--samsung)';
+    if (mode === 'spotify') {
+      document.getElementById('playerSource').textContent = 'SPOTIFY PROXY • R&B CHILL';
+      document.getElementById('playerSource').style.color = 'var(--emerald)';
+      fetchSpotifyNowPlaying();
+    } else {
+      document.getElementById('playerSource').textContent = 'LOCAL MIX • PRESET QUEUE';
+      document.getElementById('playerSource').style.color = 'var(--samsung)';
+      updateTrack();
+    }
   }
   function togglePlay() {
     playing = !playing;
@@ -1242,8 +1332,23 @@
     document.getElementById('tvStatus').textContent = `Sent: ${cmd}`;
   }
 
-  // Messages
+  // Messages + Gmail Proxy Sync
   let currentMsgFilter = 'All';
+
+  async function fetchLiveGmail() {
+    try {
+      const res = await fetch('/.netlify/functions/gmail-recent');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.messages) && data.messages.length) {
+        const nonGmail = state.msgs.filter(m => m.platform !== 'Gmail');
+        state.msgs = [...data.messages, ...nonGmail];
+        saveState();
+        renderMsgs();
+      }
+    } catch {}
+  }
+
   function filterMsgs(filter, btn) {
     currentMsgFilter = filter;
     btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -1356,6 +1461,8 @@
   }
   applyAllState();
   fetchLiveNews();
+  fetchLiveGmail();
+  fetchSpotifyNowPlaying();
 
   // Register PWA Service Worker
   if ('serviceWorker' in navigator) {
