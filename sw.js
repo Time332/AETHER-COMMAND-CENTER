@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aether-v2';
+const CACHE_NAME = 'aether-v3';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/icon.svg'];
 
 self.addEventListener('install', (event) => {

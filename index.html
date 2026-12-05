@@ -237,6 +237,7 @@
     cursor: pointer;
     position: relative;
   }
+  .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; }
   .cal-cell.today { border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
   .cal-cell.selected { background: rgba(34,211,238,0.16); }
   .cal-cell.has-event::after {
@@ -255,6 +256,7 @@
     padding: 14px;
   }
   .player-box.samsung { background: linear-gradient(135deg, #161e2e, #141821); }
+  .player-box.focus { background: linear-gradient(135deg, #1f1930, #141821); }
   .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .metric-tile {
     background: var(--surface-2);
@@ -307,7 +309,7 @@
       <div style="font-size:0.74rem; color:var(--muted);" id="weatherSub">Brackenfell • Open-Meteo Live</div>
     </div>
     <div class="clock-card">
-      <div class="clock-time mono" id="liveTime">00:18:00</div>
+      <div class="clock-time mono" id="liveTime">00:26:00</div>
       <div class="clock-date" id="liveDate">Sunday, 6 December 2026</div>
     </div>
   </div>
@@ -339,11 +341,15 @@
     </div>
   </section>
 
-  <!-- Interactive Calendar -->
+  <!-- Interactive Multi-Month Calendar -->
   <section class="card span-4">
     <div class="card-header">
-      <div class="card-title">December 2026</div>
-      <span class="badge">SAST</span>
+      <div class="row">
+        <button class="btn" style="padding:4px 9px;" onclick="changeMonth(-1)" title="Previous Month">&lt;</button>
+        <div class="card-title" id="calMonthTitle">December 2026</div>
+        <button class="btn" style="padding:4px 9px;" onclick="changeMonth(1)" title="Next Month">&gt;</button>
+      </div>
+      <button class="btn" style="padding:4px 8px; font-size:0.72rem;" onclick="jumpToToday()">Today</button>
     </div>
     <div class="cal-grid" id="calendarGrid"></div>
     <div class="row" style="justify-content:space-between; background:var(--surface-2); padding:8px 10px; border-radius:10px; border:1px solid var(--border);">
@@ -413,16 +419,36 @@
     </div>
   </section>
 
-  <!-- Music Player: Spotify & Samsung Music -->
+  <!-- Media Player + Pomodoro Focus Sprint & Ambient Audio -->
   <section class="card span-4">
     <div class="card-header">
-      <div class="card-title">Media Player</div>
+      <div class="card-title">Focus &amp; Audio</div>
       <div class="tabs">
-        <button class="tab active" id="tabSpotify" onclick="switchPlayer('spotify')">Spotify</button>
-        <button class="tab" id="tabSamsung" onclick="switchPlayer('samsung')">Samsung Music</button>
+        <button class="tab active" id="tabFocus" onclick="switchPlayer('focus')">Focus Sprint</button>
+        <button class="tab" id="tabSpotify" onclick="switchPlayer('spotify')">Spotify</button>
+        <button class="tab" id="tabSamsung" onclick="switchPlayer('samsung')">Samsung</button>
       </div>
     </div>
-    <div class="player-box" id="playerBox">
+
+    <!-- Focus Timer + WebAudio Ambient Rain/Brown Noise -->
+    <div class="player-box focus" id="focusBox">
+      <div class="row" style="justify-content:space-between;">
+        <span style="font-size:0.72rem; color:var(--violet); font-weight:600;" id="pomoPhase">DEEP WORK • 25 MIN</span>
+        <span class="badge mono" id="pomoSessions">0 Sprints</span>
+      </div>
+      <div class="mono" style="font-size:1.75rem; font-weight:700; margin:6px 0; color:var(--text);" id="pomoDisplay">25:00</div>
+      <div class="row" style="flex-wrap:wrap; justify-content:space-between; margin-top:8px;">
+        <div class="row">
+          <button class="btn btn-primary" id="pomoStartBtn" onclick="togglePomo()">Start</button>
+          <button class="btn" onclick="resetPomo()">Reset</button>
+          <button class="btn" onclick="switchPomoMode()">25 / 5</button>
+        </div>
+        <button class="btn" id="ambientBtn" onclick="toggleAmbientAudio()">Rain Audio: OFF</button>
+      </div>
+    </div>
+
+    <!-- Music Deck -->
+    <div class="player-box" id="playerBox" style="display:none;">
       <div style="font-size:0.72rem; color:var(--emerald); font-weight:600;" id="playerSource">SPOTIFY CONNECT • R&amp;B CHILL</div>
       <div style="font-size:1rem; font-weight:700; margin:4px 0;" id="trackTitle">Mayday (Late Night Mix)</div>
       <div style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;" id="trackArtist">Studio Sessions • Cape Town</div>
@@ -494,9 +520,10 @@
 
 <script>
   // Storage & State Hydration
-  const STORAGE_KEY = 'aether_command_center_v2';
+  const STORAGE_KEY = 'aether_command_center_v3';
   const defaultState = {
     userName: 'Mzamo',
+    pomoCompleted: 0,
     shortcuts: [
       { label: 'BuildShift ZA', url: 'https://mzamo-buildshiftza.netlify.app', color: '#22d3ee' },
       { label: 'GitHub Repo', url: 'https://github.com/Time332/AETHER-COMMAND-CENTER', color: '#eef2f9' },
@@ -506,10 +533,11 @@
       { label: 'Cape Town e-Services', url: 'https://eservices.capetown.gov.za', color: '#a78bfa' }
     ],
     calEvents: {
-      5: 'Personal Command Center Build & Drive Sync',
-      8: 'ArtVault Studios Prototype Review',
-      15: 'Cape Town Coastal Trail Run',
-      25: 'Family Lunch with Mum & Olu'
+      '2026-12-05': 'Personal Command Center Build & Drive Sync',
+      '2026-12-08': 'ArtVault Studios Prototype Review',
+      '2026-12-15': 'Cape Town Coastal Trail Run',
+      '2026-12-25': 'Family Lunch with Mum & Olu',
+      '2027-01-01': 'New Year 2027 Kickoff & Roadmap'
     },
     activities: [
       { id: 1, title: 'Morning Routine & Walk', tag: 'Health', status: 'done' },
@@ -537,13 +565,23 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aether_command_center_v1');
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aether_command_center_v2') || localStorage.getItem('aether_command_center_v1');
       if (!raw) return structuredClone(defaultState);
       const parsed = JSON.parse(raw);
+      const migratedCal = { ...defaultState.calEvents };
+      if (parsed.calEvents) {
+        Object.entries(parsed.calEvents).forEach(([k, v]) => {
+          if (/^\d+$/.test(k)) {
+            migratedCal[`2026-12-${String(k).padStart(2, '0')}`] = v;
+          } else {
+            migratedCal[k] = v;
+          }
+        });
+      }
       return {
         ...structuredClone(defaultState),
         ...parsed,
-        calEvents: { ...defaultState.calEvents, ...(parsed.calEvents || {}) }
+        calEvents: migratedCal
       };
     } catch {
       return structuredClone(defaultState);
@@ -559,6 +597,7 @@
   function exportBackup() {
     const payload = {
       app: 'AETHER // Personal Command Center',
+      version: 'v3',
       exportedAt: new Date().toISOString(),
       data: state
     };
@@ -759,26 +798,66 @@
     document.getElementById('connectionsSummary').textContent = linkNames.length ? 'Links: ' + linkNames.join(' | ') : 'No active links';
   }
 
-  // Interactive Calendar
-  let selectedDay = new Date().getDate();
+  // Multi-Month Interactive Calendar
+  const todayObj = new Date();
+  let viewYear = todayObj.getFullYear();
+  let viewMonth = todayObj.getMonth(); // 0-indexed
+  let selectedDateKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const shortMonths = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  function formatDateLabel(dateKey) {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    return `${shortMonths[m - 1]} ${d}, ${y}`;
+  }
+
   function updateCalDetail() {
-    const ev = state.calEvents[selectedDay];
-    document.getElementById('calEventDetail').textContent = ev ? `Dec ${selectedDay}: ${ev}` : `Dec ${selectedDay}: No scheduled events`;
+    const ev = state.calEvents[selectedDateKey];
+    const label = formatDateLabel(selectedDateKey);
+    document.getElementById('calEventDetail').textContent = ev ? `${label}: ${ev}` : `${label}: No scheduled events`;
     document.getElementById('calClearBtn').style.display = ev ? 'inline-flex' : 'none';
   }
 
+  function changeMonth(delta) {
+    viewMonth += delta;
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    selectedDateKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-01`;
+    renderCalendar();
+  }
+
+  function jumpToToday() {
+    const now = new Date();
+    viewYear = now.getFullYear();
+    viewMonth = now.getMonth();
+    selectedDateKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    renderCalendar();
+  }
+
   function renderCalendar() {
+    document.getElementById('calMonthTitle').textContent = `${monthNames[viewMonth]} ${viewYear}`;
     const grid = document.getElementById('calendarGrid');
     grid.innerHTML = ['M','T','W','T','F','S','S'].map(d => `<div class="cal-day-hdr">${d}</div>`).join('');
-    grid.innerHTML += `<div></div>`;
-    const todayNum = new Date().getDate();
-    for (let d = 1; d <= 31; d++) {
+
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay(); // 0=Sun..6=Sat
+    const mondayOffset = (firstDay + 6) % 7;
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const todayKey = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+
+    for (let i = 0; i < mondayOffset; i++) {
+      const empty = document.createElement('div');
+      empty.className = 'cal-cell empty';
+      grid.appendChild(empty);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const cell = document.createElement('div');
-      const hasEv = Boolean(state.calEvents[d]);
-      cell.className = `cal-cell ${d === todayNum ? 'today' : ''} ${d === selectedDay ? 'selected' : ''} ${hasEv ? 'has-event' : ''}`;
+      const hasEv = Boolean(state.calEvents[key]);
+      cell.className = `cal-cell ${key === todayKey ? 'today' : ''} ${key === selectedDateKey ? 'selected' : ''} ${hasEv ? 'has-event' : ''}`;
       cell.textContent = d;
       cell.onclick = () => {
-        selectedDay = d;
+        selectedDateKey = key;
         updateCalDetail();
         renderCalendar();
       };
@@ -790,14 +869,14 @@
   function saveCalEvent() {
     const inp = document.getElementById('calEventInput');
     if (!inp.value.trim()) return;
-    state.calEvents[selectedDay] = inp.value.trim();
+    state.calEvents[selectedDateKey] = inp.value.trim();
     inp.value = '';
     saveState();
     renderCalendar();
   }
 
   function deleteCalEvent() {
-    delete state.calEvents[selectedDay];
+    delete state.calEvents[selectedDateKey];
     saveState();
     renderCalendar();
   }
@@ -860,7 +939,113 @@
     saveState();
   }
 
-  // Music Player
+  // Pomodoro Focus Sprint + WebAudio Rain/Brown-Noise Ambient Generator
+  let pomoSeconds = 25 * 60;
+  let pomoIsBreak = false;
+  let pomoInterval = null;
+
+  function renderPomo() {
+    const mins = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+    const secs = String(pomoSeconds % 60).padStart(2, '0');
+    document.getElementById('pomoDisplay').textContent = `${mins}:${secs}`;
+    document.getElementById('pomoPhase').textContent = pomoIsBreak ? 'RECOVERY BREAK • 5 MIN' : 'DEEP WORK • 25 MIN';
+    document.getElementById('pomoPhase').style.color = pomoIsBreak ? 'var(--emerald)' : 'var(--violet)';
+    document.getElementById('pomoSessions').textContent = `${state.pomoCompleted || 0} Sprints`;
+  }
+
+  function togglePomo() {
+    const btn = document.getElementById('pomoStartBtn');
+    if (pomoInterval) {
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+      btn.textContent = 'Resume';
+      return;
+    }
+    btn.textContent = 'Pause';
+    pomoInterval = setInterval(() => {
+      if (pomoSeconds > 0) {
+        pomoSeconds--;
+        renderPomo();
+      } else {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+        btn.textContent = 'Start';
+        if (!pomoIsBreak) {
+          state.pomoCompleted = (state.pomoCompleted || 0) + 1;
+          saveState();
+        }
+        pomoIsBreak = !pomoIsBreak;
+        pomoSeconds = (pomoIsBreak ? 5 : 25) * 60;
+        renderPomo();
+      }
+    }, 1000);
+  }
+
+  function resetPomo() {
+    if (pomoInterval) { clearInterval(pomoInterval); pomoInterval = null; }
+    document.getElementById('pomoStartBtn').textContent = 'Start';
+    pomoSeconds = (pomoIsBreak ? 5 : 25) * 60;
+    renderPomo();
+  }
+
+  function switchPomoMode() {
+    pomoIsBreak = !pomoIsBreak;
+    resetPomo();
+  }
+
+  // Soft Rain / Brown Noise Generator (Zero external MP3 dependency)
+  let audioCtx = null;
+  let noiseNode = null;
+  let ambientPlaying = false;
+
+  function toggleAmbientAudio() {
+    const btn = document.getElementById('ambientBtn');
+    if (ambientPlaying) {
+      if (noiseNode) { noiseNode.disconnect(); noiseNode = null; }
+      ambientPlaying = false;
+      btn.textContent = 'Rain Audio: OFF';
+      btn.style.borderColor = 'var(--border)';
+      return;
+    }
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AudioContext();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const bufferSize = 2 * audioCtx.sampleRate;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + (0.02 * white)) / 1.02;
+        lastOut = output[i];
+        output[i] *= 1.8;
+      }
+      const whiteNoise = audioCtx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.loop = true;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 420;
+
+      const gain = audioCtx.createGain();
+      gain.gain.value = 0.18;
+
+      whiteNoise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      whiteNoise.start(0);
+      noiseNode = whiteNoise;
+      ambientPlaying = true;
+      btn.textContent = 'Rain Audio: ON';
+      btn.style.borderColor = 'var(--cyan)';
+    } catch {
+      alert('Audio playback blocked by browser settings.');
+    }
+  }
+
+  // Music Player Mode Switcher
   const tracks = [
     { title: 'Mayday (Late Night Mix)', artist: 'R&B Essentials' },
     { title: 'Cape Town Rain & Synth', artist: 'Ambient Focus' },
@@ -869,9 +1054,18 @@
   let trackIdx = 0;
   let playing = false;
   function switchPlayer(mode) {
+    document.getElementById('tabFocus').classList.toggle('active', mode === 'focus');
     document.getElementById('tabSpotify').classList.toggle('active', mode === 'spotify');
     document.getElementById('tabSamsung').classList.toggle('active', mode === 'samsung');
+    const focusBox = document.getElementById('focusBox');
     const box = document.getElementById('playerBox');
+    if (mode === 'focus') {
+      focusBox.style.display = 'block';
+      box.style.display = 'none';
+      return;
+    }
+    focusBox.style.display = 'none';
+    box.style.display = 'block';
     box.classList.toggle('samsung', mode === 'samsung');
     document.getElementById('playerSource').textContent = mode === 'spotify' ? 'SPOTIFY CONNECT • R&B CHILL' : 'SAMSUNG MUSIC • LOCAL FLAC';
     document.getElementById('playerSource').style.color = mode === 'spotify' ? 'var(--emerald)' : 'var(--samsung)';
@@ -1007,6 +1201,7 @@
     document.getElementById('stepsVal').textContent = state.steps.toLocaleString();
     document.getElementById('waterVal').textContent = state.water.toLocaleString() + ' ml';
     renderDock();
+    renderPomo();
     renderActivities();
     renderCalendar();
     renderTasks();
