@@ -1,3 +1,5 @@
+
+
 [build]
   publish = "."
 
@@ -12,3 +14,10 @@
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+  [build]
+  publish = "."
+  functions = "netlify/functions"
+ 
+[functions]
+  node_bundler = "esbuild"
