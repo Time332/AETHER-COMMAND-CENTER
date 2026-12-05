@@ -1,298 +1,837 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0d12" />
-  <title>AETHER // Personal Command Center</title>
-  <link rel="stylesheet" href="styles.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0b0d12" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="/manifest.json" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="apple-touch-icon" href="/icon.svg" />
+<title>AETHER // Personal Command Center</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --surface: #141821;
+    --surface-2: #1a202c;
+    --border: #232938;
+    --text: #eef2f9;
+    --muted: #8b95a7;
+    --cyan: #22d3ee;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --violet: #a78bfa;
+    --rose: #f43f5e;
+    --spotify: #1db954;
+    --samsung: #3b82f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+    line-height: 1.45;
+  }
+  .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 24px;
+    margin-bottom: 20px;
+  }
+  .welcome-box { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .welcome-title { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.02em; }
+  .badge {
+    font-size: 0.72rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(34, 211, 238, 0.12);
+    color: var(--cyan);
+    border: 1px solid rgba(34, 211, 238, 0.25);
+    font-weight: 600;
+  }
+  .btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  .btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  .btn-primary {
+    background: var(--cyan);
+    color: #061018;
+    border: none;
+    font-weight: 600;
+  }
+  .btn-primary:hover { opacity: 0.9; color: #061018; }
+  .header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .clock-card, .weather-pill {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 14px;
+  }
+  .clock-time { font-size: 1.15rem; font-weight: 700; color: var(--cyan); }
+  .clock-date { font-size: 0.75rem; color: var(--muted); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 18px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-title { font-size: 0.95rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .span-8 { grid-column: span 8; }
+  .span-6 { grid-column: span 6; }
+  .span-4 { grid-column: span 4; }
+  .span-12 { grid-column: span 12; }
+  @media (max-width: 1100px) {
+    .span-8, .span-6, .span-4 { grid-column: span 12; }
+  }
+  .flow-wrap {
+    position: relative;
+    background: #0e1118;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    min-height: 220px;
+  }
+  .nodes-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    position: relative;
+    z-index: 2;
+  }
+  .node {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .node.selected { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(245,158,11,0.2); }
+  .node.done { border-color: rgba(16,185,129,0.5); }
+  .node.active { border-color: rgba(34,211,238,0.6); }
+  .node-tag { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .node-name { font-weight: 600; font-size: 0.88rem; margin: 4px 0; }
+  .progress-bar {
+    height: 8px;
+    background: #0e1118;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--emerald)); transition: width 0.3s; }
+  .list { display: flex; flex-direction: column; gap: 8px; max-height: 250px; overflow-y: auto; }
+  .list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+  }
+  .list-item.checked span { text-decoration: line-through; color: var(--muted); }
+  .row { display: flex; align-items: center; gap: 8px; }
+  input[type="text"], input[type="time"], select {
+    background: #0e1118;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 10px;
+    font-size: 0.82rem;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    text-align: center;
+    font-size: 0.78rem;
+  }
+  .cal-day-hdr { color: var(--muted); font-weight: 600; padding-bottom: 4px; }
+  .cal-cell {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 4px;
+    cursor: pointer;
+  }
+  .cal-cell.today { border-color: var(--cyan); color: var(--cyan); font-weight: 700; }
+  .cal-cell.selected { background: rgba(34,211,238,0.16); }
+  .player-box {
+    background: linear-gradient(135deg, #16221c, #141821);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+  }
+  .player-box.samsung { background: linear-gradient(135deg, #161e2e, #141821); }
+  .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .metric-tile {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .metric-val { font-size: 1.25rem; font-weight: 700; color: var(--emerald); }
+  .tv-screen {
+    background: #090b0f;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .dpad { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab {
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .tab.active { color: var(--text); border-color: var(--cyan); background: rgba(34,211,238,0.12); }
+</style>
 </head>
 <body>
 
-<header class="top-header">
+<header>
   <div class="welcome-box">
     <div>
       <div class="welcome-title">Welcome back, <span id="userName">Mzamo</span></div>
-      <div class="subtitle"><span id="headerLocationLabel">Brackenfell, Cape Town</span> • All-in-One Personal Command Center</div>
+      <div style="font-size:0.8rem; color:var(--muted);">Brackenfell, Cape Town • All-in-One Personal Command Center</div>
     </div>
-    <div class="row">
-      <button class="btn" onclick="editName()">Edit Name</button>
-      <span class="badge badge-saved" id="saveIndicator">Auto-Saved</span>
-    </div>
+    <button class="btn" onclick="editName()">Edit Name</button>
+    <button class="btn" onclick="exportBackup()">Export JSON</button>
+    <button class="btn" onclick="document.getElementById('importFile').click()">Import JSON</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none;" onchange="importBackup(event)" />
+    <span class="badge" id="netBadge">ONLINE</span>
   </div>
-
   <div class="header-meta">
-    <div class="row">
-      <button class="btn" onclick="exportState()" title="Download JSON backup">Export JSON</button>
-      <button class="btn" onclick="document.getElementById('importFileInput').click()" title="Restore from JSON backup">Import JSON</button>
-      <button class="btn btn-danger" onclick="resetDefaults()" title="Reset dashboard to defaults">Reset</button>
-      <input type="file" id="importFileInput" accept="application/json" style="display:none;" onchange="importState(event)" />
+    <div class="weather-pill" onclick="fetchWeather()" title="Click to refresh live weather" style="cursor:pointer;">
+      <div style="font-weight:600; font-size:0.9rem;" id="weatherMain">Loading Cape Town weather...</div>
+      <div style="font-size:0.74rem; color:var(--muted);" id="weatherSub">Brackenfell • Open-Meteo Live</div>
     </div>
-
-    <div class="weather-widget">
-      <div class="weather-pill" title="Click to refresh live weather" onclick="fetchLiveWeather()">
-        <div class="weather-main" id="weatherMain">17°C • Clear</div>
-        <div class="weather-sub" id="weatherSub">Brackenfell • Humidity 59% • Wind 10 mph S</div>
-      </div>
-      <div class="weather-controls">
-        <select id="locationSelect" aria-label="Select weather location" onchange="selectSavedLocation(this.value)"></select>
-        <button class="btn btn-icon" onclick="useCurrentGpsLocation()" title="Use browser GPS location">📍</button>
-        <button class="btn btn-icon" onclick="openLocationModal()" title="Add or manage locations">+</button>
-      </div>
-    </div>
-
     <div class="clock-card">
-      <div class="clock-time mono" id="liveTime">21:52:00</div>
+      <div class="clock-time mono" id="liveTime">20:19:00</div>
       <div class="clock-date" id="liveDate">Saturday, 5 December 2026</div>
     </div>
   </div>
 </header>
 
-<!-- Location Search & Saved Locations Modal -->
-<div class="modal-backdrop" id="locationModal" hidden>
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="locModalTitle">
-    <div class="card-header">
-      <div class="card-title" id="locModalTitle">Weather Locations</div>
-      <button class="btn" onclick="closeLocationModal()">✕</button>
-    </div>
-    <div class="row">
-      <input type="text" id="locSearchInput" placeholder="Search city or suburb (e.g., Bellville, Johannesburg)..." class="flex-1" onkeydown="if(event.key==='Enter') searchLocations()" />
-      <button class="btn btn-primary" onclick="searchLocations()">Search</button>
-    </div>
-    <div class="row">
-      <button class="btn flex-1" onclick="useCurrentGpsLocation(true)">📍 Use My Device GPS Location</button>
-    </div>
-    <div id="locSearchResults" class="list"></div>
-    <div class="muted-sm" style="margin-top:4px;">Saved Locations</div>
-    <div id="savedLocationsList" class="list"></div>
-  </div>
-</div>
-
-<!-- Desktop & Tablet Workspace View Switcher -->
-<nav class="view-nav" aria-label="Workspace Views">
-  <button class="view-tab active" data-view="all" onclick="switchView('all')">All Widgets</button>
-  <button class="view-tab" data-view="workflow" onclick="switchView('workflow')">Workflow &amp; Tasks</button>
-  <button class="view-tab" data-view="health-media" onclick="switchView('health-media')">Health &amp; Media</button>
-  <button class="view-tab" data-view="tv-comms" onclick="switchView('tv-comms')">Smart TV &amp; Comms</button>
-</nav>
-
-<main class="grid" id="dashboardGrid">
+<main class="grid">
   <!-- Created Activities & Connected Flow -->
-  <section class="card span-8" data-group="workflow">
+  <section class="card span-8">
     <div class="card-header">
       <div class="card-title">Created Activities &amp; Connected Workflow</div>
       <div class="row">
-        <button class="btn" id="connectToggle" onclick="toggleConnectMode()">Connect: OFF</button>
-        <button class="btn btn-primary" onclick="addActivityPrompt()">+ Activity</button>
-        <button class="btn collapse-btn" onclick="toggleCardCollapse(this)" aria-label="Collapse section">▾</button>
+        <button class="btn" id="connectToggle" onclick="toggleConnectMode()">Connect &amp; Organize: OFF</button>
+        <button class="btn btn-primary" onclick="addActivityPrompt()">+ Add Activity</button>
       </div>
     </div>
-    <div class="card-body">
-      <div class="row space-between">
-        <span class="muted-sm" id="progressLabel">Overall Progress: 33% (1 of 3 completed)</span>
-        <span class="cyan-sm" id="connectionsSummary">Links: Morning Routine → ArtVault UI Sprint → Evening Strength</span>
-      </div>
-      <div class="progress-bar"><div class="progress-fill" id="activityProgress" style="width:33%;"></div></div>
-      <div class="flow-wrap">
-        <div class="nodes-row" id="activityNodes"></div>
-      </div>
+    <div class="row" style="justify-content:space-between;">
+      <span style="font-size:0.8rem; color:var(--muted);" id="progressLabel">Overall Progress: 33% (1 of 3 completed)</span>
+      <span style="font-size:0.75rem; color:var(--cyan);" id="connectionsSummary">Links: Morning Routine → ArtVault UI Sprint → Evening Gym</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="activityProgress" style="width:33%;"></div></div>
+    <div class="flow-wrap">
+      <div class="nodes-row" id="activityNodes"></div>
     </div>
   </section>
 
   <!-- Calendar -->
-  <section class="card span-4" data-group="workflow">
+  <section class="card span-4">
     <div class="card-header">
       <div class="card-title">December 2026</div>
-      <div class="row">
-        <button class="btn" onclick="editCalendarNote()">Edit Note</button>
-        <button class="btn collapse-btn" onclick="toggleCardCollapse(this)" aria-label="Collapse section">▾</button>
-      </div>
+      <span class="badge">SAST</span>
     </div>
-    <div class="card-body">
-      <div class="cal-grid" id="calendarGrid"></div>
-      <div class="muted-sm" id="calEventDetail">Dec 5: Personal Command Center Build &amp; Live Weather Locations</div>
-    </div>
+    <div class="cal-grid" id="calendarGrid"></div>
+    <div style="font-size:0.8rem; color:var(--muted);" id="calEventDetail">Dec 5: Dashboard Architecture &amp; Personal Hub Review</div>
   </section>
 
   <!-- Daily Tasks -->
-  <section class="card span-4" data-group="workflow">
+  <section class="card span-4">
     <div class="card-header">
       <div class="card-title">Daily Tasks</div>
-      <div class="row">
-        <span class="badge" id="taskCount">2 Open</span>
-        <button class="btn collapse-btn" onclick="toggleCardCollapse(this)" aria-label="Collapse section">▾</button>
-      </div>
+      <span class="badge" id="taskCount">3 Open</span>
     </div>
-    <div class="card-body">
-      <div class="row">
-        <input type="text" id="newTaskInput" placeholder="Add a daily task..." class="flex-1" onkeydown="if(event.key==='Enter') addTask()" />
-        <button class="btn btn-primary" onclick="addTask()">Add</button>
-      </div>
-      <div class="list" id="taskList"></div>
+    <div class="row">
+      <input type="text" id="newTaskInput" placeholder="Add a daily task..." style="flex:1;" />
+      <button class="btn btn-primary" onclick="addTask()">Add</button>
     </div>
+    <div class="list" id="taskList"></div>
   </section>
 
   <!-- Reminders -->
-  <section class="card span-4" data-group="workflow">
+  <section class="card span-4">
     <div class="card-header">
       <div class="card-title">Reminders</div>
-      <div class="row">
-        <span class="badge">Alerts</span>
-        <button class="btn collapse-btn" onclick="toggleCardCollapse(this)" aria-label="Collapse section">▾</button>
-      </div>
+      <span class="badge">Alerts</span>
     </div>
-    <div class="card-body">
-      <div class="row">
-        <input type="text" id="newRemText" placeholder="Reminder note..." class="flex-1" onkeydown="if(event.key==='Enter') addReminder()" />
-        <input type="time" id="newRemTime" value="22:00" />
-        <button class="btn btn-primary" onclick="addReminder()">Set</button>
-      </div>
-      <div class="list" id="reminderList"></div>
+    <div class="row">
+      <input type="text" id="newRemText" placeholder="Reminder note..." style="flex:1;" />
+      <input type="time" id="newRemTime" value="21:00" />
+      <button class="btn btn-primary" onclick="addReminder()">Set</button>
     </div>
+    <div class="list" id="reminderList"></div>
   </section>
 
   <!-- Samsung Health -->
-  <section class="card span-4" data-group="health-media">
+  <section class="card span-4">
     <div class="card-header">
       <div class="card-title">Samsung Health</div>
-      <div class="row">
-        <button class="btn" onclick="logSteps()">+500 Steps</button>
-        <button class="btn collapse-btn" onclick="toggleCardCollapse(this)" aria-label="Collapse section">▾</button>
-      </div>
+      <button class="btn" onclick="logSteps()">+500 Steps</button>
     </div>
-    <div class="card-body">
-      <div class="metrics-grid">
-        <div class="metric-tile">
-          <div class="metric-lbl">Steps Today</div>
-          <div class="metric-val mono" id="stepsVal">7,420</div>
-          <div class="metric-sub">Goal: 10,000</div>
-        </div>
-        <div class="metric-tile">
-          <div class="metric-lbl">Heart Rate</div>
-          <div class="metric-val mono rose">74 BPM</div>
-          <div class="metric-sub">Resting Normal</div>
-        </div>
-        <div class="metric-tile">
-          <div class="metric-lbl">Sleep Score</div>
-          <div class="metric-val mono violet">88</div>
-          <div class="metric-sub">8h 15m Restful</div>
-        </div>
-        <div class="metric-tile">
-          <div class="metric-lbl">Hydration</div>
-          <div class="metric-val mono cyan" id="waterVal">1,750 ml</div>
-          <button class="btn btn-sm" onclick="addWater()">+250 ml</button>
-        </div>
+    <div class="metrics-grid">
+      <div class="metric-tile">
+        <div style="font-size:0.75rem; color:var(--muted);">Steps Today</div>
+        <div class="metric-val mono" id="stepsVal">7,420</div>
+        <div style="font-size:0.72rem; color:var(--muted);">Goal: 10,000</div>
+      </div>
+      <div class="metric-tile">
+        <div style="font-size:0.75rem; color:var(--muted);">Heart Rate</div>
+        <div class="metric-val mono" style="color:var(--rose);">74 BPM</div>
+        <div style="font-size:0.72rem; color:var(--muted);">Resting Normal</div>
+      </div>
+      <div class="metric-tile">
+        <div style="font-size:0.75rem; color:var(--muted);">Sleep Score</div>
+        <div class="metric-val mono" style="color:var(--violet);">88</div>
+        <div style="font-size:0.72rem; color:var(--muted);">8h 15m Restful</div>
+      </div>
+      <div class="metric-tile">
+        <div style="font-size:0.75rem; color:var(--muted);">Hydration</div>
+        <div class="metric-val mono" style="color:var(--cyan);" id="waterVal">1,750 ml</div>
+        <button class="btn" style="margin-top:4px; padding:3px 8px;" onclick="addWater()">+250 ml</button>
       </div>
     </div>
   </section>
 
   <!-- Music Player: Spotify & Samsung Music -->
-  <section class="card span-4" data-group="health-media">
+  <section class="card span-4">
     <div class="card-header">
       <div class="card-title">Media Player</div>
-      <div class="row">
-        <div class="tabs">
-          <button class="tab active" id="tabSpotify" onclick="switchPlayer('spotify')">Spotify</button>
-          <button class="tab" id="tabSamsung" onclick="switchPlayer('samsung')">Samsung</button>
-        </div>
-        <button class="btn collapse-btn" onclick="toggleCardCollapse(this)" aria-label="Collapse section">▾</button>
+      <div class="tabs">
+        <button class="tab active" id="tabSpotify" onclick="switchPlayer('spotify')">Spotify</button>
+        <button class="tab" id="tabSamsung" onclick="switchPlayer('samsung')">Samsung Music</button>
       </div>
     </div>
-    <div class="card-body">
-      <div class="player-box" id="playerBox">
-        <div class="player-source" id="playerSource">SPOTIFY CONNECT • R&amp;B CHILL</div>
-        <div class="track-title" id="trackTitle">Mayday (Late Night Mix)</div>
-        <div class="track-artist" id="trackArtist">R&amp;B Essentials</div>
-        <div class="row space-between">
-          <button class="btn" onclick="prevTrack()">Prev</button>
-          <button class="btn btn-primary" id="playBtn" onclick="togglePlay()">Play</button>
-          <button class="btn" onclick="nextTrack()">Next</button>
-        </div>
+    <div class="player-box" id="playerBox">
+      <div style="font-size:0.72rem; color:var(--emerald); font-weight:600;" id="playerSource">SPOTIFY CONNECT • R&amp;B CHILL</div>
+      <div style="font-size:1rem; font-weight:700; margin:4px 0;" id="trackTitle">Mayday (Late Night Mix)</div>
+      <div style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;" id="trackArtist">Studio Sessions • Cape Town</div>
+      <div class="row" style="justify-content:space-between;">
+        <button class="btn" onclick="prevTrack()">Prev</button>
+        <button class="btn btn-primary" id="playBtn" onclick="togglePlay()">Play</button>
+        <button class="btn" onclick="nextTrack()">Next</button>
       </div>
     </div>
   </section>
 
   <!-- Smart TV: YouTube & Netflix -->
-  <section class="card span-4" data-group="tv-comms">
+  <section class="card span-4">
     <div class="card-header">
       <div class="card-title">Living Room Smart TV</div>
-      <div class="row">
-        <button class="btn" id="tvPowerBtn" onclick="toggleTvPower()">Power: ON</button>
-        <button class="btn collapse-btn" onclick="toggleCardCollapse(this)" aria-label="Collapse section">▾</button>
-      </div>
+      <button class="btn" id="tvPowerBtn" onclick="toggleTvPower()">Power: ON</button>
     </div>
-    <div class="card-body">
-      <div class="tv-screen">
-        <div class="row space-between">
-          <span class="badge" id="tvAppBadge">YouTube 4K</span>
-          <div class="tabs">
-            <button class="tab active" id="tvYt" onclick="setTvApp('YouTube 4K', 'UI Design Systems &amp; AI Prototyping 2026')">YouTube</button>
-            <button class="tab" id="tvNf" onclick="setTvApp('Netflix Ultra HD', 'Continue Watching: Cyberpunk Edgerunners')">Netflix</button>
-          </div>
+    <div class="tv-screen">
+      <div class="row" style="justify-content:space-between;">
+        <span class="badge" id="tvAppBadge">YouTube 4K</span>
+        <div class="tabs">
+          <button class="tab active" id="tvYt" onclick="setTvApp('YouTube 4K', 'UI Design Systems &amp; AI Prototyping 2026')">YouTube</button>
+          <button class="tab" id="tvNf" onclick="setTvApp('Netflix Ultra HD', 'Continue Watching: Cyberpunk Edgerunners')">Netflix</button>
         </div>
-        <div id="tvNow" class="tv-now">UI Design Systems &amp; AI Prototyping 2026</div>
       </div>
-      <div class="dpad">
-        <button class="btn" onclick="tvAction('Back')">Back</button>
-        <button class="btn" onclick="tvAction('OK / Select')">OK</button>
-        <button class="btn" onclick="tvAction('Vol -')">Vol -</button>
-        <button class="btn" onclick="tvAction('Vol +')">Vol +</button>
-        <span id="tvStatus" class="tv-status">Ready</span>
-      </div>
+      <div id="tvNow" style="font-size:0.86rem; font-weight:600; margin-top:10px;">UI Design Systems &amp; AI Prototyping 2026</div>
+    </div>
+    <div class="dpad">
+      <button class="btn" onclick="tvAction('Back')">Back</button>
+      <button class="btn" onclick="tvAction('OK / Select')">OK</button>
+      <button class="btn" onclick="tvAction('Vol -')">Vol -</button>
+      <button class="btn" onclick="tvAction('Vol +')">Vol +</button>
+      <span id="tvStatus" style="font-size:0.75rem; color:var(--muted); align-self:center; margin-left:auto;">Ready</span>
     </div>
   </section>
 
   <!-- Unified Messages Platform -->
-  <section class="card span-4" data-group="tv-comms">
+  <section class="card span-4">
     <div class="card-header">
       <div class="card-title">Messages Hub</div>
-      <div class="row">
-        <div class="tabs">
-          <button class="tab active" onclick="filterMsgs('All', this)">All</button>
-          <button class="tab" onclick="filterMsgs('WhatsApp', this)">WhatsApp</button>
-          <button class="tab" onclick="filterMsgs('Discord', this)">Discord</button>
-          <button class="tab" onclick="filterMsgs('Gmail', this)">Gmail</button>
-        </div>
-        <button class="btn collapse-btn" onclick="toggleCardCollapse(this)" aria-label="Collapse section">▾</button>
+      <div class="tabs">
+        <button class="tab active" onclick="filterMsgs('All', this)">All</button>
+        <button class="tab" onclick="filterMsgs('WhatsApp', this)">WhatsApp</button>
+        <button class="tab" onclick="filterMsgs('Discord', this)">Discord</button>
+        <button class="tab" onclick="filterMsgs('Gmail', this)">Gmail</button>
       </div>
     </div>
-    <div class="card-body">
-      <div class="list" id="msgList"></div>
-      <div class="row">
-        <input type="text" id="quickReplyInput" placeholder="Quick reply..." class="flex-1" onkeydown="if(event.key==='Enter') sendQuickReply()" />
-        <button class="btn btn-primary" onclick="sendQuickReply()">Send</button>
-      </div>
+    <div class="list" id="msgList"></div>
+    <div class="row">
+      <input type="text" id="quickReplyInput" placeholder="Quick reply to selected thread..." style="flex:1;" />
+      <button class="btn btn-primary" onclick="sendQuickReply()">Send</button>
     </div>
   </section>
 
-  <!-- Live News Feed -->
-  <section class="card span-12" data-group="tv-comms">
+  <!-- News Feed -->
+  <section class="card span-12">
     <div class="card-header">
       <div class="card-title">Live News Brief — South Africa &amp; Tech</div>
-      <div class="row">
-        <button class="btn" onclick="fetchLiveNews()" id="refreshNewsBtn">Refresh Live Feed</button>
-        <div class="tabs">
-          <button class="tab active" onclick="filterNews('All', this)">All</button>
-          <button class="tab" onclick="filterNews('South Africa', this)">South Africa</button>
-          <button class="tab" onclick="filterNews('Tech & AI', this)">Tech &amp; AI</button>
-        </div>
-        <button class="btn collapse-btn" onclick="toggleCardCollapse(this)" aria-label="Collapse section">▾</button>
+      <div class="tabs">
+        <button class="tab active" onclick="filterNews('All', this)">All</button>
+        <button class="tab" onclick="filterNews('Cape Town', this)">Cape Town</button>
+        <button class="tab" onclick="filterNews('Tech & AI', this)">Tech &amp; AI</button>
       </div>
     </div>
-    <div class="card-body">
-      <div class="nodes-row" id="newsGrid"></div>
-    </div>
+    <div class="nodes-row" id="newsGrid"></div>
   </section>
 </main>
 
-<!-- Mobile Bottom Navigation Bar -->
-<nav class="mobile-bottom-nav" aria-label="Mobile Quick Navigation">
-  <button class="mob-btn active" data-view="all" onclick="switchView('all')"><span>All</span></button>
-  <button class="mob-btn" data-view="workflow" onclick="switchView('workflow')"><span>Tasks</span></button>
-  <button class="mob-btn" data-view="health-media" onclick="switchView('health-media')"><span>Health</span></button>
-  <button class="mob-btn" data-view="tv-comms" onclick="switchView('tv-comms')"><span>TV &amp; News</span></button>
-</nav>
+<script>
+  // Storage & State Hydration
+  const STORAGE_KEY = 'aether_command_center_v1';
+  const defaultState = {
+    userName: 'Mzamo',
+    activities: [
+      { id: 1, title: 'Morning Routine & Walk', tag: 'Health', status: 'done' },
+      { id: 2, title: 'ArtVault UI Sprint', tag: 'Workspace', status: 'active' },
+      { id: 3, title: 'Evening Strength Session', tag: 'Fitness', status: 'upcoming' }
+    ],
+    connections: [[1, 2], [2, 3]],
+    tasks: [
+      { text: 'Review ArtVault Studios image upload flow', done: false },
+      { text: 'Sync dashboard assets to Google Drive', done: true },
+      { text: 'Check Brackenfell evening weather & run route', done: false }
+    ],
+    reminders: [
+      { text: 'Call Mum on WhatsApp', time: '20:45' },
+      { text: 'Drink 500ml water before sleep', time: '21:30' }
+    ],
+    steps: 7420,
+    water: 1750,
+    msgs: [
+      { platform: 'WhatsApp', sender: 'Mum', text: 'Are you coming over for Sunday lunch tomorrow?' },
+      { platform: 'Discord', sender: 'Hermes Bot', text: 'Build check passed for ArtVault Studios UI.' },
+      { platform: 'Gmail', sender: 'Netlify', text: 'mzamo-buildshiftza.netlify.app deployment active.' }
+    ]
+  };
 
-<script src="app.js"></script>
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(defaultState);
+      return { ...structuredClone(defaultState), ...JSON.parse(raw) };
+    } catch {
+      return structuredClone(defaultState);
+    }
+  }
+
+  let state = loadState();
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  // Export & Import JSON Backup
+  function exportBackup() {
+    const payload = {
+      app: 'AETHER // Personal Command Center',
+      exportedAt: new Date().toISOString(),
+      data: state
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `aether-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importBackup(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        const importedData = parsed.data || parsed;
+        if (!importedData.activities || !importedData.tasks) {
+          alert('Invalid AETHER backup file.');
+          return;
+        }
+        state = { ...structuredClone(defaultState), ...importedData };
+        saveState();
+        applyAllState();
+      } catch {
+        alert('Could not read JSON backup file.');
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  // Live Cape Town / Brackenfell Weather (Open-Meteo)
+  function weatherLabel(code, isDay) {
+    if (code === 0) return isDay ? 'Clear Sky' : 'Clear Night';
+    if ([1, 2].includes(code)) return 'Partly Cloudy';
+    if (code === 3) return 'Overcast';
+    if ([45, 48].includes(code)) return 'Foggy';
+    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return 'Rain / Showers';
+    if ([95, 96, 99].includes(code)) return 'Thunderstorm';
+    return 'Mild Conditions';
+  }
+
+  function windCompass(deg) {
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    return dirs[Math.round(deg / 45) % 8];
+  }
+
+  async function fetchWeather() {
+    const mainEl = document.getElementById('weatherMain');
+    const subEl = document.getElementById('weatherSub');
+    try {
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=-33.8808&longitude=18.6939&current=temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m&timezone=Africa%2FJohannesburg';
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Weather HTTP error');
+      const data = await res.json();
+      const c = data.current;
+      const temp = Math.round(c.temperature_2m);
+      const desc = weatherLabel(c.weather_code, c.is_day === 1);
+      const wind = Math.round(c.wind_speed_10m);
+      const dir = windCompass(c.wind_direction_10m);
+      mainEl.textContent = `${temp}°C • ${desc}`;
+      subEl.textContent = `Humidity ${c.relative_humidity_2m}% • Wind ${wind} km/h ${dir}`;
+    } catch {
+      mainEl.textContent = '24°C • Offline Cache';
+      subEl.textContent = 'Brackenfell, Cape Town';
+    }
+  }
+  fetchWeather();
+  setInterval(fetchWeather, 15 * 60 * 1000);
+
+  // Online / Offline Status Badge
+  function updateNetStatus() {
+    const b = document.getElementById('netBadge');
+    b.textContent = navigator.onLine ? 'ONLINE' : 'OFFLINE';
+    b.style.color = navigator.onLine ? 'var(--cyan)' : 'var(--amber)';
+  }
+  window.addEventListener('online', updateNetStatus);
+  window.addEventListener('offline', updateNetStatus);
+  updateNetStatus();
+
+  // Clock
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('liveTime').textContent = now.toLocaleTimeString('en-ZA', { hour12: false });
+    document.getElementById('liveDate').textContent = now.toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function editName() {
+    const next = prompt('Enter display name:', state.userName);
+    if (next && next.trim()) {
+      state.userName = next.trim();
+      document.getElementById('userName').textContent = state.userName;
+      saveState();
+    }
+  }
+
+  // Created Activities + Connect & Organize
+  let connectMode = false;
+  let selectedNodeId = null;
+
+  function toggleConnectMode() {
+    connectMode = !connectMode;
+    selectedNodeId = null;
+    document.getElementById('connectToggle').textContent = `Connect & Organize: ${connectMode ? 'ON (Click 2 nodes)' : 'OFF'}`;
+    renderActivities();
+  }
+
+  function handleNodeClick(id) {
+    if (connectMode) {
+      if (selectedNodeId === null) {
+        selectedNodeId = id;
+      } else if (selectedNodeId !== id) {
+        const exists = state.connections.findIndex(c => (c[0] === selectedNodeId && c[1] === id) || (c[0] === id && c[1] === selectedNodeId));
+        if (exists >= 0) state.connections.splice(exists, 1);
+        else state.connections.push([selectedNodeId, id]);
+        selectedNodeId = null;
+        saveState();
+      }
+    } else {
+      const act = state.activities.find(a => a.id === id);
+      if (act) {
+        act.status = act.status === 'upcoming' ? 'active' : act.status === 'active' ? 'done' : 'upcoming';
+        saveState();
+      }
+    }
+    renderActivities();
+  }
+
+  function addActivityPrompt() {
+    const title = prompt('New activity name:');
+    if (!title || !title.trim()) return;
+    const tag = prompt('Category (Workspace, Health, Personal):', 'Workspace') || 'General';
+    const newId = Date.now();
+    if (state.activities.length) state.connections.push([state.activities[state.activities.length - 1].id, newId]);
+    state.activities.push({ id: newId, title: title.trim(), tag: tag.trim(), status: 'upcoming' });
+    saveState();
+    renderActivities();
+  }
+
+  function renderActivities() {
+    const wrap = document.getElementById('activityNodes');
+    wrap.innerHTML = '';
+    state.activities.forEach(a => {
+      const div = document.createElement('div');
+      div.className = `node ${a.status} ${selectedNodeId === a.id ? 'selected' : ''}`;
+      div.onclick = () => handleNodeClick(a.id);
+      div.innerHTML = `<div class="node-tag">${a.tag} • ${a.status.toUpperCase()}</div>
+        <div class="node-name">${a.title}</div>
+        <div style="font-size:0.72rem; color:var(--muted);">${connectMode ? 'Click to link/unlink' : 'Click to cycle status'}</div>`;
+      wrap.appendChild(div);
+    });
+    const doneCount = state.activities.filter(a => a.status === 'done').length;
+    const pct = state.activities.length ? Math.round((doneCount / state.activities.length) * 100) : 0;
+    document.getElementById('activityProgress').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = `Overall Progress: ${pct}% (${doneCount} of ${state.activities.length} completed)`;
+    const linkNames = state.connections.map(([from, to]) => {
+      const a = state.activities.find(x => x.id === from);
+      const b = state.activities.find(x => x.id === to);
+      return a && b ? `${a.title} → ${b.title}` : null;
+    }).filter(Boolean);
+    document.getElementById('connectionsSummary').textContent = linkNames.length ? 'Links: ' + linkNames.join(' | ') : 'No active links';
+  }
+
+  // Calendar
+  const calEvents = {
+    5: 'Dec 5: Personal Command Center Build & Drive Sync',
+    8: 'Dec 8: ArtVault Studios Prototype Review',
+    15: 'Dec 15: Cape Town Coastal Trail Run',
+    25: 'Dec 25: Family Lunch with Mum & Olu'
+  };
+  let selectedDay = new Date().getDate();
+  function renderCalendar() {
+    const grid = document.getElementById('calendarGrid');
+    grid.innerHTML = ['M','T','W','T','F','S','S'].map(d => `<div class="cal-day-hdr">${d}</div>`).join('');
+    grid.innerHTML += `<div></div>`;
+    const todayNum = new Date().getDate();
+    for (let d = 1; d <= 31; d++) {
+      const cell = document.createElement('div');
+      cell.className = `cal-cell ${d === todayNum ? 'today' : ''} ${d === selectedDay ? 'selected' : ''}`;
+      cell.textContent = d;
+      cell.onclick = () => {
+        selectedDay = d;
+        document.getElementById('calEventDetail').textContent = calEvents[d] || `Dec ${d}: No scheduled events`;
+        renderCalendar();
+      };
+      grid.appendChild(cell);
+    }
+  }
+
+  // Daily Tasks
+  function renderTasks() {
+    const list = document.getElementById('taskList');
+    list.innerHTML = '';
+    state.tasks.forEach((t, i) => {
+      const item = document.createElement('div');
+      item.className = `list-item ${t.done ? 'checked' : ''}`;
+      item.innerHTML = `<label class="row" style="cursor:pointer;"><input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${i})" /><span>${t.text}</span></label>
+        <button class="btn" onclick="removeTask(${i})">✕</button>`;
+      list.appendChild(item);
+    });
+    document.getElementById('taskCount').textContent = `${state.tasks.filter(t => !t.done).length} Open`;
+  }
+  function addTask() {
+    const inp = document.getElementById('newTaskInput');
+    if (!inp.value.trim()) return;
+    state.tasks.unshift({ text: inp.value.trim(), done: false });
+    inp.value = '';
+    saveState();
+    renderTasks();
+  }
+  function toggleTask(i) { state.tasks[i].done = !state.tasks[i].done; saveState(); renderTasks(); }
+  function removeTask(i) { state.tasks.splice(i, 1); saveState(); renderTasks(); }
+
+  // Reminders
+  function renderReminders() {
+    const list = document.getElementById('reminderList');
+    list.innerHTML = '';
+    state.reminders.forEach((r, i) => {
+      const item = document.createElement('div');
+      item.className = 'list-item';
+      item.innerHTML = `<span>${r.text}</span><div class="row"><span class="badge mono">${r.time}</span><button class="btn" onclick="removeReminder(${i})">✕</button></div>`;
+      list.appendChild(item);
+    });
+  }
+  function addReminder() {
+    const txt = document.getElementById('newRemText');
+    const tm = document.getElementById('newRemTime');
+    if (!txt.value.trim()) return;
+    state.reminders.push({ text: txt.value.trim(), time: tm.value || '21:00' });
+    txt.value = '';
+    saveState();
+    renderReminders();
+  }
+  function removeReminder(i) { state.reminders.splice(i, 1); saveState(); renderReminders(); }
+
+  // Samsung Health
+  function logSteps() {
+    state.steps += 500;
+    document.getElementById('stepsVal').textContent = state.steps.toLocaleString();
+    saveState();
+  }
+  function addWater() {
+    state.water += 250;
+    document.getElementById('waterVal').textContent = state.water.toLocaleString() + ' ml';
+    saveState();
+  }
+
+  // Music Player
+  const tracks = [
+    { title: 'Mayday (Late Night Mix)', artist: 'R&B Essentials' },
+    { title: 'Cape Town Rain & Synth', artist: 'Ambient Focus' },
+    { title: 'Midnight Drive N1', artist: 'Soulful Sessions' }
+  ];
+  let trackIdx = 0;
+  let playing = false;
+  function switchPlayer(mode) {
+    document.getElementById('tabSpotify').classList.toggle('active', mode === 'spotify');
+    document.getElementById('tabSamsung').classList.toggle('active', mode === 'samsung');
+    const box = document.getElementById('playerBox');
+    box.classList.toggle('samsung', mode === 'samsung');
+    document.getElementById('playerSource').textContent = mode === 'spotify' ? 'SPOTIFY CONNECT • R&B CHILL' : 'SAMSUNG MUSIC • LOCAL FLAC';
+    document.getElementById('playerSource').style.color = mode === 'spotify' ? 'var(--emerald)' : 'var(--samsung)';
+  }
+  function togglePlay() {
+    playing = !playing;
+    document.getElementById('playBtn').textContent = playing ? 'Pause' : 'Play';
+  }
+  function nextTrack() { trackIdx = (trackIdx + 1) % tracks.length; updateTrack(); }
+  function prevTrack() { trackIdx = (trackIdx - 1 + tracks.length) % tracks.length; updateTrack(); }
+  function updateTrack() {
+    document.getElementById('trackTitle').textContent = tracks[trackIdx].title;
+    document.getElementById('trackArtist').textContent = tracks[trackIdx].artist;
+  }
+
+  // Smart TV
+  let tvOn = true;
+  function toggleTvPower() {
+    tvOn = !tvOn;
+    document.getElementById('tvPowerBtn').textContent = `Power: ${tvOn ? 'ON' : 'OFF'}`;
+    document.getElementById('tvNow').style.opacity = tvOn ? '1' : '0.35';
+  }
+  function setTvApp(app, show) {
+    document.getElementById('tvAppBadge').textContent = app;
+    document.getElementById('tvNow').textContent = show;
+    document.getElementById('tvYt').classList.toggle('active', app.includes('YouTube'));
+    document.getElementById('tvNf').classList.toggle('active', app.includes('Netflix'));
+  }
+  function tvAction(cmd) {
+    document.getElementById('tvStatus').textContent = `Sent: ${cmd}`;
+  }
+
+  // Messages
+  let currentMsgFilter = 'All';
+  function filterMsgs(filter, btn) {
+    currentMsgFilter = filter;
+    btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    renderMsgs();
+  }
+  function renderMsgs() {
+    const list = document.getElementById('msgList');
+    list.innerHTML = '';
+    state.msgs.filter(m => currentMsgFilter === 'All' || m.platform === currentMsgFilter).forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'list-item';
+      div.innerHTML = `<div><strong>${m.sender}</strong> <span class="badge">${m.platform}</span><div style="color:var(--muted); margin-top:2px;">${m.text}</div></div>`;
+      list.appendChild(div);
+    });
+  }
+  function sendQuickReply() {
+    const inp = document.getElementById('quickReplyInput');
+    if (!inp.value.trim()) return;
+    state.msgs.unshift({ platform: currentMsgFilter === 'All' ? 'WhatsApp' : currentMsgFilter, sender: 'You (Mzamo)', text: inp.value.trim() });
+    inp.value = '';
+    saveState();
+    renderMsgs();
+  }
+
+  // News
+  const newsItems = [
+    { cat: 'Cape Town', title: 'City of Cape Town expands digital e-Services portal reliability', time: '25m ago' },
+    { cat: 'Tech & AI', title: 'Local web developers adopt modular bento dashboards for personal workflows', time: '1h ago' },
+    { cat: 'Cape Town', title: 'Clear weekend weather forecast across Northern Suburbs & Brackenfell', time: '2h ago' }
+  ];
+  function filterNews(cat, btn) {
+    btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    renderNews(cat);
+  }
+  function renderNews(cat = 'All') {
+    const grid = document.getElementById('newsGrid');
+    grid.innerHTML = '';
+    newsItems.filter(n => cat === 'All' || n.cat === cat).forEach(n => {
+      const div = document.createElement('div');
+      div.className = 'node';
+      div.innerHTML = `<div class="node-tag">${n.cat} • ${n.time}</div><div class="node-name">${n.title}</div>`;
+      grid.appendChild(div);
+    });
+  }
+
+  function applyAllState() {
+    document.getElementById('userName').textContent = state.userName;
+    document.getElementById('stepsVal').textContent = state.steps.toLocaleString();
+    document.getElementById('waterVal').textContent = state.water.toLocaleString() + ' ml';
+    renderActivities();
+    renderCalendar();
+    renderTasks();
+    renderReminders();
+    renderMsgs();
+    renderNews();
+  }
+  applyAllState();
+
+  // Register PWA Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+</script>
 </body>
 </html>
